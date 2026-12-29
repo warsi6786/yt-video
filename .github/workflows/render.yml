@@ -9,7 +9,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: mkdir -p public && cp voice.mp3 public/voice.mp3
+      - run: node fetch.mjs
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       - run: npx remotion render index.jsx Main out/video.mp4
       - uses: actions/upload-artifact@v4
         with:

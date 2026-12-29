@@ -1,8 +1,8 @@
 [
-{"type":"title","kicker":"US HOUSING","big":"HOW DOES A MARKET STOP?","text":"In November, Americans bought existing homes at the slowest pace since July 2010. The typical price barely moved. How does a market stop without breaking?"},
-{"type":"count","kicker":"EXISTING-HOME SALES · NOV 2026","value":3.49,"decimals":2,"suffix":"M","sub":"annual pace · NAR","text":"According to the National Association of Realtors, existing homes sold in November at an annual pace of 3.49 million."},
-{"type":"bars","kicker":"DOWN 14.7% IN A YEAR","bars":[["Nov 2025 (approx.)",4.09],["Nov 2026",3.49]],"text":"That is down 14.7 percent from a year earlier. Every region fell."},
-{"type":"count","kicker":"MEDIAN PRICE","value":409400,"decimals":0,"prefix":"$","sub":"down 0.1% in a year","text":"The median price was 409,400 dollars. That is down one tenth of one percent in a year. Basically flat."},
-{"type":"count","kicker":"FIRST-TIME BUYER","value":40,"decimals":0,"sub":"typical age · NAR 2026 survey","text":"And look at who gets through the door. The typical first-time buyer is now 40 years old."},
-{"type":"title","kicker":"WHAT WOULD IT TAKE","big":"TO UNFREEZE IT?","text":"So what would it actually take to unfreeze it?"}
+{"type":"title","clip":"suburban neighborhood aerial","kicker":"US HOUSING","big":"HOW DOES A MARKET STOP?","text":"In November, Americans bought existing homes at the slowest pace since July 2010. The typical price barely moved. How does a market stop without breaking?"},
+{"type":"count","clip":"house for sale sign","kicker":"EXISTING-HOME SALES · NOV 2026","value":3.49,"decimals":2,"suffix":"M","sub":"annual pace","source":"National Association of Realtors","text":"According to the National Association of Realtors, existing homes sold in November at an annual pace of 3.49 million."},
+{"type":"map","kicker":"DOWN 14.7% IN A YEAR","big":"EVERY REGION FELL","source":"National Association of Realtors · Nov 2026","text":"That is down 14.7 percent from a year earlier. Every region fell."},
+{"type":"source","clip":"american houses street","publisher":"National Association of Realtors","date":"November 2026 data","headline":"Median existing-home price: $409,400","mark":"Down 0.1% from a year earlier","text":"The median price was 409,400 dollars. That is down one tenth of one percent in a year. Basically flat."},
+{"type":"count","clip":"couple holding house keys","kicker":"TYPICAL FIRST-TIME BUYER","value":40,"decimals":0,"sub":"years old","source":"NAR 2026 Profile of Home Buyers and Sellers","text":"And look at who gets through the door. The typical first-time buyer is now 40 years old."},
+{"type":"cards","kicker":"WHAT WOULD IT TAKE TO UNFREEZE IT?","cards":["Cheaper money","Cheaper homes","More homes","Time"],"text":"So what would it actually take to unfreeze it?"}
 ]
