@@ -1,0 +1,1 @@
+{"name":"yt-video","private":true,"dependencies":{"@remotion/cli":"4.0.300","@remotion/media-utils":"4.0.300","remotion":"4.0.300","react":"19.0.0","react-dom":"19.0.0"}}
