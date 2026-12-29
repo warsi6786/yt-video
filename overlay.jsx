@@ -399,6 +399,121 @@ const UsMap = s => (
   </Panel>
 );
 
+
+// AUTOMATIC CINEMATIC NEWS TEMPLATES
+
+const BreakingNews = ({s}) => (
+  <Panel skin="dark" style={{width:1500,textAlign:"left",padding:65,borderTop:`10px solid ${RED}`}}>
+    <div style={{background:RED,color:W,display:"inline-block",padding:"12px 25px",fontSize:28,fontWeight:950,letterSpacing:5}}>BREAKING NEWS</div>
+    <div style={{fontSize:100,fontWeight:950,lineHeight:1.1,marginTop:35}}>{s.a}</div>
+    {s.b && <Small>{s.b}</Small>}
+    <div style={{marginTop:35,color:Y,fontSize:25,fontWeight:900}}>UNITED STATES • HOUSING REPORT</div>
+  </Panel>
+);
+
+const Newspaper = ({s}) => (
+  <div style={{width:1450,background:"#E8E3D6",color:"#151515",padding:65,boxShadow:"0 30px 90px #000"}}>
+    <div style={{fontFamily:"Georgia",fontSize:35,fontWeight:900,textAlign:"center",borderBottom:"5px solid #171717",paddingBottom:18}}>THE DAILY ECONOMY</div>
+    <div style={{fontSize:24,letterSpacing:6,marginTop:22}}>SPECIAL REPORT • UNITED STATES</div>
+    <div style={{fontFamily:"Georgia",fontSize:95,fontWeight:950,lineHeight:1.05,marginTop:35}}>{s.a}</div>
+    <div style={{height:8,background:"#171717",margin:"30px 0"}}/>
+    <div style={{fontSize:39,fontWeight:700}}>{s.b}</div>
+    {s.c && <div style={{fontSize:25,marginTop:25}}>{s.c}</div>}
+  </div>
+);
+
+const DocumentHighlight = ({s}) => {
+  const f=useCurrentFrame();
+  const width=interpolate(f,[8,35],[0,100],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
+  return (
+    <div style={{width:1370,background:"#E9E5D9",color:"#171717",padding:"65px 85px",fontFamily:"Georgia",boxShadow:"0 30px 100px #000",transform:`rotate(-0.5deg) scale(${1+Math.sin(f/30)*0.008})`}}>
+      <div style={{fontSize:25,fontWeight:900,letterSpacing:4,borderBottom:"3px solid #333",paddingBottom:20}}>OFFICIAL REPORT / SOURCE DOCUMENT</div>
+      <div style={{fontSize:27,marginTop:35,color:"#555"}}>{s.b||"RESEARCH FINDING"}</div>
+      <div style={{position:"relative",fontSize:62,fontWeight:900,lineHeight:1.35,marginTop:25}}>
+        <div style={{position:"absolute",left:-8,top:"12%",height:"76%",width:`${width}%`,background:"rgba(255,212,0,.75)",zIndex:0}}/>
+        <span style={{position:"relative",zIndex:1}}>{s.a}</span>
+      </div>
+      {s.c && <div style={{fontSize:27,marginTop:45,color:"#555"}}>{s.c}</div>}
+      <div style={{marginTop:40,borderTop:"2px solid #777",paddingTop:15,fontSize:20,color:"#555"}}>DOCUMENT EVIDENCE • HIGHLIGHTED EXTRACT</div>
+    </div>
+  );
+};
+
+const Ticker = ({s}) => (
+  <div style={{width:1500}}>
+    <Panel skin="dark" style={{textAlign:"left",padding:55}}>
+      <div style={{fontSize:27,color:Y,fontWeight:950,letterSpacing:5}}>MARKET WATCH / LIVE UPDATE</div>
+      <div style={{fontSize:88,fontWeight:950,lineHeight:1.12,marginTop:25}}>{s.a}</div>
+      {s.b && <Small>{s.b}</Small>}
+    </Panel>
+    <div style={{background:Y,color:D,overflow:"hidden",padding:18,marginTop:12,fontSize:27,fontWeight:950,letterSpacing:3}}>
+      US HOUSING • MARKET UPDATE • ECONOMIC ANALYSIS • US HOUSING • MARKET UPDATE
+    </div>
+  </div>
+);
+
+const Evidence = ({s}) => (
+  <Panel skin="dark" style={{width:1350,textAlign:"left",padding:65,borderLeft:`12px solid ${Y}`}}>
+    <div style={{fontSize:25,color:Y,fontWeight:950,letterSpacing:5}}>INVESTIGATION / EVIDENCE FILE</div>
+    <div style={{fontSize:85,fontWeight:950,marginTop:25}}>{s.a}</div>
+    {s.b && <Small>{s.b}</Small>}
+    {s.c && <div style={{fontSize:27,color:Y,marginTop:35}}>SOURCE: {s.c}</div>}
+    <div style={{marginTop:40,borderTop:"1px solid #42535A",paddingTop:20,color:GREY,fontSize:22}}>DOCUMENTED FINDING • VERIFIED SOURCE MATERIAL</div>
+  </Panel>
+);
+
+const SplitCompare = ({s}) => (
+  <div style={{display:"flex",gap:8,width:1500}}>
+    {(s.items||[{title:"BEFORE",text:s.a},{title:"AFTER",text:s.b}]).slice(0,2).map((x,i)=>(
+      <Panel key={i} skin="dark" style={{width:740,minHeight:420,display:"flex",flexDirection:"column",justifyContent:"center"}}>
+        <Label>{x.title||x.label||(i?"AFTER":"BEFORE")}</Label>
+        <div style={{fontSize:65,fontWeight:950,color:i?Y:W}}>{x.text||x.value||""}</div>
+      </Panel>
+    ))}
+  </div>
+);
+
+const ReportCard = ({s}) => (
+  <Panel skin="minimal" style={{width:1300,textAlign:"left",padding:65,borderLeft:`12px solid ${TEAL}`}}>
+    <Label>RESEARCH BRIEFING</Label>
+    <div style={{fontSize:82,fontWeight:950}}>{s.a}</div>
+    {s.b && <Small>{s.b}</Small>}
+    {s.c && <div style={{fontSize:25,color:Y,marginTop:30}}>{s.c}</div>}
+  </Panel>
+);
+
+const autoTemplate = (s) => {
+  const raw = [s.t,s.type,s.a,s.b,s.c,s.text,s.headline,s.kicker,s.publisher,s.source,
+    ...(Array.isArray(s.items)?s.items.map(x=>typeof x==="string"?x:JSON.stringify(x)):[])
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  const explicit = String(s.t||"").toLowerCase();
+  const type = String(s.type||"").toLowerCase();
+
+  let t = explicit;
+  if (!t || !T[t]) {
+    if (/document|report|official|highlight|evidence|study|research/.test(raw)) t="document";
+    else if (/breaking|alert|urgent|crisis/.test(raw)) t="breaking";
+    else if (/newspaper|headline|press/.test(raw)) t="newspaper";
+    else if (/before|after|versus|compared|comparison/.test(raw)) t="split";
+    else if (/ticker|market update|live update/.test(raw)) t="ticker";
+    else if (/source|publisher|citation/.test(raw)) t="evidence";
+    else if (/timeline|year|history/.test(raw)) t="timeline";
+    else if (/map|region|state|location/.test(raw) || type==="map") t="map";
+    else if (/percent|percentage|rate|share/.test(raw)) t="progress";
+    else if (/million|billion|dollar|price|cost|sales|age/.test(raw)) t="counter";
+    else if (/quote|said|according to/.test(raw)) t="quote";
+    else t="headline";
+  }
+
+  const a = s.a || s.big || s.headline || s.title || s.text || s.kicker || "MARKET ANALYSIS";
+  const b = s.b || s.sub || s.text || s.publisher || s.source || "";
+  const c = s.c || s.date || s.mark || "";
+  const items = s.items || s.cards || [];
+
+  return {...s,t,a,b,c,items,label:s.label||s.kicker||s.publisher||""};
+};
+
 const T = {
   big:Big,
   headline:Headline,
@@ -414,7 +529,14 @@ const T = {
   source:Source,
   section:Section,
   warning:Warning,
-  map:UsMap
+  map:UsMap,
+  breaking:BreakingNews,
+  newspaper:Newspaper,
+  document:DocumentHighlight,
+  ticker:Ticker,
+  evidence:Evidence,
+  split:SplitCompare,
+  report:ReportCard
 };
 
 const Scene = ({s,frames,index}) => {
@@ -423,7 +545,8 @@ const Scene = ({s,frames,index}) => {
   const enter=spring({frame,fps,config:{damping:18,stiffness:75}});
   const exit=interpolate(frame,[Math.max(0,frames-14),frames],[0,1],
     {extrapolateLeft:"clamp",extrapolateRight:"clamp"});
-  const View=T[s.t]||Quote;
+  const scene=autoTemplate(s);
+  const View=T[scene.t]||Quote;
   const drift=Math.sin(frame/42)*18;
 
   return (
@@ -460,7 +583,7 @@ const Scene = ({s,frames,index}) => {
       <div style={{position:"absolute",bottom:70,right:76,width:120,height:5,background:"#1C3038",borderRadius:8,overflow:"hidden"}}>
         <div style={{height:"100%",width:`${Math.min(100,(frame/Math.max(1,frames))*100)}%`,background:Y}}/>
       </div>
-      <View s={s}/>
+      <View s={scene}/>
       <AbsoluteFill style={{
         background:"linear-gradient(90deg,rgba(0,0,0,.18),transparent 12%,transparent 88%,rgba(0,0,0,.18))",
         boxShadow:"inset 0 0 100px rgba(0,0,0,.28)"
