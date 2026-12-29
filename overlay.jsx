@@ -105,16 +105,35 @@ const Big = s => (
 );
 
 // 02 - HEADLINE
-const Headline = s => (
-  <Panel skin={s.skin||"light"} style={{padding:"55px 85px"}}>
-    {s.c && <Label skin={s.skin||"light"}>{s.c}</Label>}
+const Headline = s => {
+  const f=useCurrentFrame();
+  const p=spring({frame:f,fps:30,config:{damping:18,stiffness:75}});
+  return (
     <div style={{
-      fontSize:96,fontWeight:950,
-      lineHeight:1.12,margin:"22px 0"
-    }}>{s.a}</div>
-    <div style={{fontSize:48,fontWeight:650}}>{s.b}</div>
-  </Panel>
-);
+      width:1450,background:"#F4F5F2",color:"#101719",
+      padding:"65px 85px",borderRadius:18,
+      borderTop:"7px solid #24766F",
+      boxShadow:"0 35px 100px rgba(0,0,0,.55)",
+      transform:`translateY(${(1-p)*45}px) scale(${.97+p*.03})`
+    }}>
+      <div style={{fontSize:27,color:"#24766F",fontWeight:900,letterSpacing:2}}>
+        {s.publisher||s.c||"FINANCIAL NEWS"}
+        {s.date ? ` • ${s.date}` : ""}
+      </div>
+      <div style={{height:2,background:"#C8CECA",margin:"25px 0"}}/>
+      <div style={{
+        fontFamily:"Georgia,serif",fontSize:91,fontWeight:900,
+        lineHeight:1.12,letterSpacing:-2,overflowWrap:"anywhere"
+      }}>{s.a}</div>
+      {s.b && <div style={{fontSize:38,lineHeight:1.4,marginTop:28,color:"#414B4B"}}>{s.b}</div>}
+      <div style={{
+        marginTop:38,borderTop:"1px solid #C8CECA",
+        paddingTop:18,fontSize:20,color:"#64716E",
+        fontWeight:800,letterSpacing:3
+      }}>SPECIAL REPORT / UNITED STATES</div>
+    </div>
+  );
+};
 
 // 03 - LOWER THIRD
 const Lower = s => (
@@ -424,17 +443,57 @@ const Newspaper = ({s}) => (
 
 const DocumentHighlight = ({s}) => {
   const f=useCurrentFrame();
-  const width=interpolate(f,[8,35],[0,100],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
+  const width=interpolate(f,[5,38],[0,100],{
+    extrapolateLeft:"clamp",extrapolateRight:"clamp"
+  });
+  const zoom=interpolate(f,[0,12,45],[1,1.025,1.09],{
+    extrapolateRight:"clamp"
+  });
+
+  const sentence=s.mark||s.a||"Important finding from the official report.";
+
   return (
-    <div style={{width:1370,background:"#E9E5D9",color:"#171717",padding:"65px 85px",fontFamily:"Georgia",boxShadow:"0 30px 100px #000",transform:`rotate(-0.5deg) scale(${1+Math.sin(f/30)*0.008})`}}>
-      <div style={{fontSize:25,fontWeight:900,letterSpacing:4,borderBottom:"3px solid #333",paddingBottom:20}}>OFFICIAL REPORT / SOURCE DOCUMENT</div>
-      <div style={{fontSize:27,marginTop:35,color:"#555"}}>{s.b||"RESEARCH FINDING"}</div>
-      <div style={{position:"relative",fontSize:62,fontWeight:900,lineHeight:1.35,marginTop:25}}>
-        <div style={{position:"absolute",left:-8,top:"12%",height:"76%",width:`${width}%`,background:"rgba(255,212,0,.75)",zIndex:0}}/>
-        <span style={{position:"relative",zIndex:1}}>{s.a}</span>
+    <div style={{
+      width:1450,transform:`scale(${zoom})`,
+      transformOrigin:"center center"
+    }}>
+      <div style={{
+        background:"#EAECE8",color:"#17201F",
+        padding:"65px 90px",minHeight:570,
+        boxShadow:"0 35px 100px rgba(0,0,0,.6)",
+        borderTop:"8px solid #24766F",
+        fontFamily:"Georgia,serif"
+      }}>
+        <div style={{fontSize:27,fontWeight:900,letterSpacing:2,color:"#24766F"}}>
+          {s.publisher||s.source||"OFFICIAL REPORT"}
+        </div>
+        <div style={{fontSize:20,color:"#68716D",marginTop:12}}>
+          {s.date||"RESEARCH DOCUMENT"}
+        </div>
+        <div style={{height:2,background:"#B9C1BB",margin:"28px 0"}}/>
+        <div style={{fontSize:43,fontWeight:900,lineHeight:1.25,marginBottom:30}}>
+          {s.heading||"Key Findings and Market Analysis"}
+        </div>
+        <div style={{height:13,background:"#C7CEC9",width:"94%",marginBottom:17}}/>
+        <div style={{height:13,background:"#C7CEC9",width:"87%",marginBottom:30}}/>
+        <div style={{
+          position:"relative",fontSize:39,fontWeight:700,
+          lineHeight:1.45,padding:"12px 15px",overflowWrap:"anywhere"
+        }}>
+          <div style={{
+            position:"absolute",left:0,top:0,height:"100%",
+            width:`${width}%`,background:"rgba(255,212,0,.78)",zIndex:0
+          }}/>
+          <span style={{position:"relative",zIndex:1}}>{sentence}</span>
+        </div>
+        <div style={{height:13,background:"#C7CEC9",width:"92%",marginTop:28,marginBottom:17}}/>
+        <div style={{height:13,background:"#C7CEC9",width:"85%",marginBottom:17}}/>
+        <div style={{height:13,background:"#C7CEC9",width:"72%"}}/>
+        <div style={{
+          marginTop:35,borderTop:"2px solid #AEB8B1",
+          paddingTop:16,fontSize:19,color:"#68716D",letterSpacing:2
+        }}>SOURCE DOCUMENT • HIGHLIGHTED EXTRACT</div>
       </div>
-      {s.c && <div style={{fontSize:27,marginTop:45,color:"#555"}}>{s.c}</div>}
-      <div style={{marginTop:40,borderTop:"2px solid #777",paddingTop:15,fontSize:20,color:"#555"}}>DOCUMENT EVIDENCE • HIGHLIGHTED EXTRACT</div>
     </div>
   );
 };
