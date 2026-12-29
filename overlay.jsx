@@ -1,96 +1,468 @@
 import React from "react";
-import {AbsoluteFill, Audio, Composition, Sequence, registerRoot, spring, staticFile,
-  useCurrentFrame, useVideoConfig} from "remotion";
+import {
+  AbsoluteFill, Audio, Composition, Sequence, registerRoot,
+  spring, staticFile, useCurrentFrame, useVideoConfig, interpolate
+} from "remotion";
 import {getAudioDurationInSeconds} from "@remotion/media-utils";
 import {geoAlbersUsa, geoPath} from "d3-geo";
 import {feature} from "topojson-client";
 import atlas from "us-atlas/states-10m.json";
 import scenes from "./overlay.json";
 
-const GREEN = "#00FF00", Y = "#ffd400", D = "#101418", W = "#ffffff";
+const GREEN = "#00FF00";
+const Y = "#FFD400";
+const D = "#101418";
+const W = "#FFFFFF";
+const GREY = "#AAB2BC";
+const RED = "#FF4545";
+const BLUE = "#48A9FF";
+
 const states = feature(atlas, atlas.objects.states);
 const path = geoPath(geoAlbersUsa().fitSize([1100, 580], states));
 
-// No opacity or shadows anywhere: solid edges key cleanly.
-const useIn = (delay = 0) => {
-  const frame = useCurrentFrame();
+const themes = {
+  dark: {bg:D, fg:W, accent:Y},
+  light: {bg:W, fg:D, accent:"#D69E00"},
+  yellow: {bg:Y, fg:D, accent:W},
+  red: {bg:"#260D10", fg:W, accent:RED},
+  minimal: {bg:"#080808", fg:W, accent:W}
+};
+
+const useP = (delay=0) => {
+  const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  return spring({frame: frame - delay, fps, config: {damping: 200}});
+  return spring({
+    frame:f-delay, fps,
+    config:{damping:200, stiffness:100}
+  });
 };
-const Pop = ({d = 0, children, style}) => {
-  const p = useIn(d);
-  return <div style={{transform: `translateY(${(1 - p) * 1200}px)`, ...style}}>{children}</div>;
+
+const Panel = ({children, skin="dark", style={}}) => {
+  const th = themes[skin] || themes.dark;
+  return (
+    <div style={{
+      background:th.bg, color:th.fg,
+      borderTop:`10px solid ${th.accent}`,
+      borderRadius:18, padding:"42px 58px",
+      maxWidth:1600, textAlign:"center",
+      ...style
+    }}>
+      {children}
+    </div>
+  );
 };
-const Panel = ({children, style, d}) => (
-  <Pop d={d} style={{background: D, color: W, borderRadius: 24, padding: "50px 70px", maxWidth: 1500,
-    borderTop: `12px solid ${Y}`, textAlign: "center", ...style}}>{children}</Pop>
+
+const Enter = ({children, delay=0, style={}}) => {
+  const p=useP(delay);
+  return (
+    <div style={{
+      transform:`translateY(${(1-p)*100}px) scale(${0.94+p*0.06})`,
+      ...style
+    }}>
+      {children}
+    </div>
+  );
+};
+
+const Small = ({children}) => (
+  <div style={{
+    fontSize:34, color:GREY, marginTop:16,
+    fontWeight:500
+  }}>{children}</div>
 );
-const Small = ({children}) => <div style={{fontSize: 40, color: "#c9d1d9", marginTop: 18}}>{children}</div>;
-const Mark = ({children, d = 25}) => {
-  const p = useIn(d);
-  return <span style={{backgroundImage: `linear-gradient(${Y}, ${Y})`, backgroundRepeat: "no-repeat",
-    backgroundSize: `${p * 100}% 100%`, color: "#000", padding: "0 14px", boxDecorationBreak: "clone"}}>{children}</span>;
+
+const Label = ({children, skin="dark"}) => (
+  <div style={{
+    fontSize:28, fontWeight:900, letterSpacing:5,
+    color:(themes[skin]||themes.dark).accent,
+    textTransform:"uppercase", marginBottom:22
+  }}>{children}</div>
+);
+
+// 01 - BIG STATISTICS
+const Big = s => (
+  <Panel skin={s.skin}>
+    {s.label && <Label skin={s.skin}>{s.label}</Label>}
+    <Enter>
+      <div style={{
+        fontSize:210,fontWeight:950,
+        color:(themes[s.skin]||themes.dark).accent,
+        lineHeight:1.1
+      }}>{s.a}</div>
+    </Enter>
+    <div style={{fontSize:62,fontWeight:850}}>{s.b}</div>
+    {s.c && <Small>{s.c}</Small>}
+  </Panel>
+);
+
+// 02 - HEADLINE
+const Headline = s => (
+  <Panel skin={s.skin||"light"} style={{padding:"55px 85px"}}>
+    {s.c && <Label skin={s.skin||"light"}>{s.c}</Label>}
+    <div style={{
+      fontSize:96,fontWeight:950,
+      lineHeight:1.12,margin:"22px 0"
+    }}>{s.a}</div>
+    <div style={{fontSize:48,fontWeight:650}}>{s.b}</div>
+  </Panel>
+);
+
+// 03 - LOWER THIRD
+const Lower = s => (
+  <div style={{
+    position:"absolute",left:90,bottom:85
+  }}>
+    <Panel skin={s.skin||"dark"} style={{
+      borderTop:0,borderLeft:`15px solid ${Y}`,
+      borderRadius:5,textAlign:"left",
+      padding:"30px 55px",minWidth:650
+    }}>
+      <div style={{fontSize:64,fontWeight:950}}>{s.a}</div>
+      {s.b && <Small>{s.b}</Small>}
+    </Panel>
+  </div>
+);
+
+// 04 - CINEMATIC QUOTE
+const Quote = s => (
+  <Panel skin={s.skin||"dark"} style={{padding:"65px 95px"}}>
+    <div style={{
+      fontSize:105,color:Y,fontFamily:"Georgia",
+      lineHeight:0.8
+    }}>“</div>
+    <div style={{
+      fontSize:78,fontWeight:900,
+      lineHeight:1.3,maxWidth:1400
+    }}>{s.a}</div>
+    {s.b && <Small>{s.b}</Small>}
+  </Panel>
+);
+
+// 05 - LIST
+const List = s => (
+  <div style={{width:1350,display:"flex",
+    flexDirection:"column",gap:18}}>
+    {s.a && <Panel skin={s.skin} style={{
+      textAlign:"left",padding:"25px 45px"
+    }}>
+      <div style={{fontSize:55,fontWeight:950}}>{s.a}</div>
+    </Panel>}
+    {(s.items||[]).map((x,i)=>(
+      <Enter key={i} delay={i*9}>
+        <Panel skin={s.skin} style={{
+          textAlign:"left",padding:"23px 42px",
+          borderTop:0,borderLeft:`12px solid ${Y}`,
+          fontSize:48,fontWeight:800
+        }}>
+          <span style={{color:Y,marginRight:25}}>
+            0{i+1}
+          </span>{x}
+        </Panel>
+      </Enter>
+    ))}
+  </div>
+);
+
+// 06 - CARDS
+const Cards = s => (
+  <div style={{
+    display:"flex",gap:25,alignItems:"stretch"
+  }}>
+    {(s.items||[]).map((x,i)=>{
+      const item=typeof x==="string"?{title:x}:x;
+      return (
+        <Enter key={i} delay={i*10}>
+          <Panel skin={s.skin} style={{
+            width:460,minHeight:340,
+            padding:"38px 30px",
+            display:"flex",flexDirection:"column",
+            justifyContent:"center"
+          }}>
+            <div style={{fontSize:95,fontWeight:950,color:Y}}>
+              {item.number||String(i+1).padStart(2,"0")}
+            </div>
+            <div style={{fontSize:43,fontWeight:900}}>
+              {item.title}
+            </div>
+            {item.text && <Small>{item.text}</Small>}
+          </Panel>
+        </Enter>
+      );
+    })}
+  </div>
+);
+
+// 07 - VERSUS
+const Versus = s => (
+  <div style={{display:"flex",gap:35}}>
+    {(s.items||[]).map(([label,value],i)=>(
+      <Enter key={i} delay={i*15}>
+        <Panel skin={s.skin} style={{width:740,padding:55}}>
+          <Label>{label}</Label>
+          <div style={{
+            fontSize:145,fontWeight:950,
+            color:i?Y:W
+          }}>{value}</div>
+          <Small>{s.c}</Small>
+        </Panel>
+      </Enter>
+    ))}
+  </div>
+);
+
+// 08 - TIMELINE
+const Timeline = s => {
+  const f=useCurrentFrame();
+  return (
+    <Panel skin={s.skin} style={{width:1500}}>
+      {s.a && <Label>{s.a}</Label>}
+      <div style={{display:"flex",gap:0,alignItems:"flex-start"}}>
+        {(s.items||[]).map((item,i)=>(
+          <div key={i} style={{
+            flex:1,textAlign:"center",padding:15
+          }}>
+            <div style={{
+              fontSize:50,fontWeight:950,color:Y
+            }}>{item.year||item[0]}</div>
+            <div style={{
+              height:12,background:Y,margin:"25px 0",
+              transform:`scaleX(${Math.min(1,Math.max(0,(f-i*12)/20))})`
+            }}/>
+            <div style={{fontSize:32,fontWeight:750}}>
+              {item.text||item[1]}
+            </div>
+          </div>
+        ))}
+      </div>
+      {s.c && <Small>{s.c}</Small>}
+    </Panel>
+  );
 };
 
-const big = (s) => <Panel><div style={{fontSize: 210, fontWeight: 900, color: Y}}>{s.a}</div>
-  <div style={{fontSize: 60, fontWeight: 800}}>{s.b}</div><Small>{s.c}</Small></Panel>;
+// 09 - ANIMATED BAR CHART
+const Chart = s => {
+  const f=useCurrentFrame();
+  const items=s.items||[];
+  const max=Math.max(1,...items.map(x=>Number(x.value)||0));
+  return (
+    <Panel skin={s.skin} style={{width:1450}}>
+      {s.a && <Label>{s.a}</Label>}
+      <div style={{display:"flex",flexDirection:"column",gap:28}}>
+        {items.map((x,i)=>{
+          const width=interpolate(
+            f-i*8,[0,30],[0,(Number(x.value)/max)*100],
+            {extrapolateRight:"clamp",extrapolateLeft:"clamp"}
+          );
+          return (
+            <div key={i} style={{
+              display:"flex",alignItems:"center",gap:25
+            }}>
+              <div style={{
+                width:270,fontSize:32,
+                fontWeight:800,textAlign:"right"
+              }}>{x.label}</div>
+              <div style={{
+                flex:1,height:55,background:"#303840",
+                overflow:"hidden"
+              }}>
+                <div style={{
+                  height:"100%",width:`${width}%`,
+                  background:i===0?W:Y
+                }}/>
+              </div>
+              <div style={{
+                width:180,fontSize:36,
+                fontWeight:950,color:Y
+              }}>{x.value}{s.suffix||""}</div>
+            </div>
+          );
+        })}
+      </div>
+      {s.c && <Small>{s.c}</Small>}
+    </Panel>
+  );
+};
 
-const headline = (s) => <Panel style={{background: W, color: D}}>
-  <div style={{fontSize: 40, fontWeight: 800}}>{s.c}</div>
-  <div style={{fontSize: 90, fontWeight: 900, fontFamily: "Georgia, serif", margin: "30px 0"}}>{s.a}</div>
-  <div style={{fontSize: 52}}><Mark>{s.b}</Mark></div></Panel>;
+// 10 - PROGRESS
+const Progress = s => {
+  const f=useCurrentFrame();
+  const value=Number(s.value)||0;
+  const p=interpolate(f,[0,35],[0,value],{
+    extrapolateRight:"clamp"
+  });
+  return (
+    <Panel skin={s.skin} style={{width:1300}}>
+      <Label>{s.a}</Label>
+      <div style={{fontSize:145,fontWeight:950,color:Y}}>
+        {Math.round(p)}%
+      </div>
+      <div style={{
+        height:45,background:"#343A40",
+        marginTop:25,overflow:"hidden"
+      }}>
+        <div style={{
+          height:"100%",width:`${p}%`,background:Y
+        }}/>
+      </div>
+      {s.b && <Small>{s.b}</Small>}
+    </Panel>
+  );
+};
 
-const lower = (s) => <div style={{position: "absolute", left: 80, bottom: 80}}>
-  <Panel style={{textAlign: "left", borderTop: 0, borderLeft: `16px solid ${Y}`, borderRadius: 8}}>
-    <div style={{fontSize: 70, fontWeight: 900}}>{s.a}</div><Small>{s.b}</Small></Panel></div>;
+// 11 - COUNTER
+const Counter = s => {
+  const f=useCurrentFrame();
+  const n=interpolate(f,[0,45],[0,Number(s.value)||0],{
+    extrapolateRight:"clamp"
+  });
+  return (
+    <Panel skin={s.skin}>
+      <Label>{s.b}</Label>
+      <div style={{fontSize:190,fontWeight:950,color:Y}}>
+        {s.prefix||""}{Math.round(n).toLocaleString("en-US")}{s.suffix||""}
+      </div>
+      {s.c && <Small>{s.c}</Small>}
+    </Panel>
+  );
+};
 
-const quote = (s) => <Panel><div style={{fontSize: 80, fontWeight: 800, lineHeight: 1.35}}>{s.a}</div>
-  {s.b && <Small>{s.b}</Small>}</Panel>;
+// 12 - SOURCE / RESEARCH
+const Source = s => (
+  <Panel skin="minimal" style={{
+    borderTop:0,borderLeft:`12px solid ${Y}`,
+    textAlign:"left",width:1250
+  }}>
+    <Label>DATA SOURCE</Label>
+    <div style={{fontSize:70,fontWeight:950}}>{s.a}</div>
+    {s.b && <Small>{s.b}</Small>}
+    {s.c && <div style={{
+      fontSize:28,color:Y,marginTop:35
+    }}>{s.c}</div>}
+  </Panel>
+);
 
-const list = (s) => <div style={{display: "flex", flexDirection: "column", gap: 28, width: 1300}}>
-  {s.a && <Panel style={{padding: "24px 50px"}}><div style={{fontSize: 54, fontWeight: 900}}>{s.a}</div></Panel>}
-  {s.items.map((x, i) => <Panel key={i} d={10 + i * 12} style={{borderTop: 0, borderLeft: `16px solid ${Y}`,
-    padding: "28px 50px", textAlign: "left", fontSize: 52, fontWeight: 800}}>{x}</Panel>)}</div>;
+// 13 - CHAPTER TRANSITION
+const Section = s => (
+  <div style={{textAlign:"center",width:1500}}>
+    <div style={{
+      fontSize:32,fontWeight:900,
+      color:Y,letterSpacing:12,marginBottom:35
+    }}>{s.b||"THE BIG QUESTION"}</div>
+    <div style={{
+      fontSize:120,fontWeight:950,
+      color:W,lineHeight:1.12
+    }}>{s.a}</div>
+    <div style={{
+      width:500,height:12,background:Y,
+      margin:"45px auto"
+    }}/>
+    {s.c && <Small>{s.c}</Small>}
+  </div>
+);
 
-const cards = (s) => <div style={{display: "flex", gap: 36, alignItems: "stretch"}}>
-  {s.items.map((x, i) => <Panel key={i} d={i * 10} style={{width: s.items.length > 3 ? 420 : 520, padding: 40}}>
-    <div style={{fontSize: 110, fontWeight: 900, color: Y}}>{i + 1}</div>
-    <div style={{fontSize: 50, fontWeight: 800}}>{x}</div></Panel>)}</div>;
+// 14 - WARNING
+const Warning = s => (
+  <Panel skin="red" style={{
+    borderTop:0,borderLeft:`18px solid ${RED}`,
+    width:1350,padding:65
+  }}>
+    <div style={{fontSize:35,color:RED,fontWeight:950}}>
+      {s.b||"WARNING"}
+    </div>
+    <div style={{fontSize:88,fontWeight:950,marginTop:25}}>
+      {s.a}
+    </div>
+    {s.c && <Small>{s.c}</Small>}
+  </Panel>
+);
 
-const versus = (s) => <div style={{display: "flex", gap: 40}}>
-  {s.items.map(([label, value], i) => <Panel key={i} d={i * 20} style={{width: 760}}>
-    <div style={{fontSize: 46}}>{label}</div>
-    <div style={{fontSize: 150, fontWeight: 900, color: i ? Y : W}}>{value}</div><Small>{s.c}</Small></Panel>)}</div>;
+// 15 - USA MAP
+const UsMap = s => (
+  <Panel skin={s.skin}>
+    <svg width={1100} height={580} viewBox="0 0 1100 580">
+      {states.features.map(f=>(
+        <path key={f.id} d={path(f)||""}
+          fill={Y} stroke={D} strokeWidth={2}/>
+      ))}
+    </svg>
+    <div style={{fontSize:70,fontWeight:950}}>{s.a}</div>
+    {s.c && <Small>{s.c}</Small>}
+  </Panel>
+);
 
-const UsMap = ({s}) => <Panel><svg width={1100} height={580}>
-  {states.features.map((f) => <path key={f.id} d={path(f) || ""} fill={Y} stroke={D} strokeWidth={2} />)}
-</svg><div style={{fontSize: 70, fontWeight: 900}}>{s.a}</div><Small>{s.c}</Small></Panel>;
+const T = {
+  big:Big,
+  headline:Headline,
+  lower:Lower,
+  quote:Quote,
+  list:List,
+  cards:Cards,
+  versus:Versus,
+  timeline:Timeline,
+  chart:Chart,
+  progress:Progress,
+  counter:Counter,
+  source:Source,
+  section:Section,
+  warning:Warning,
+  map:UsMap
+};
 
-const T = {big, headline, lower, quote, list, cards, versus, map: (s) => <UsMap s={s} />};
-
-const Scene = ({s, frames}) => {
-  const frame = useCurrentFrame();
-  const out = Math.max(0, frame - (frames - 8)) * 260;
-  const View = () => T[s.t](s);
-  return <AbsoluteFill style={{justifyContent: "center", alignItems: "center", transform: `translateY(${out}px)`,
-    fontFamily: "Arial, Helvetica, sans-serif"}}><View /></AbsoluteFill>;
+const Scene = ({s,frames}) => {
+  const frame=useCurrentFrame();
+  const exit=interpolate(
+    frame,[frames-12,frames],
+    [0,100],
+    {extrapolateLeft:"clamp",extrapolateRight:"clamp"}
+  );
+  const View=T[s.t]||Quote;
+  return (
+    <AbsoluteFill style={{
+      justifyContent:"center",alignItems:"center",
+      transform:`translateY(${exit}px)`,
+      fontFamily:"Arial, Helvetica, sans-serif"
+    }}>
+      <View s={s}/>
+    </AbsoluteFill>
+  );
 };
 
 const Main = () => {
-  const {durationInFrames} = useVideoConfig();
-  const total = scenes.reduce((n, s) => n + s.w, 0);
-  let used = 0;
-  return <AbsoluteFill style={{background: GREEN}}>
-    <Audio src={staticFile("voice.mp3")} />
-    {scenes.map((s, i) => {
-      const from = Math.round((used / total) * durationInFrames);
-      used += s.w;
-      const frames = Math.max(1, Math.round((used / total) * durationInFrames) - from);
-      return <Sequence key={i} from={from} durationInFrames={frames}><Scene s={s} frames={frames} /></Sequence>;
-    })}
-  </AbsoluteFill>;
+  const {durationInFrames}=useVideoConfig();
+  const total=scenes.reduce((n,s)=>n+(Number(s.w)||1),0);
+  let used=0;
+
+  return (
+    <AbsoluteFill style={{background:GREEN}}>
+      <Audio src={staticFile("voice.mp3")}/>
+      {scenes.map((s,i)=>{
+        const from=Math.round(used/total*durationInFrames);
+        used+=Number(s.w)||1;
+        const end=Math.round(used/total*durationInFrames);
+        const frames=Math.max(1,end-from);
+        return (
+          <Sequence key={i} from={from} durationInFrames={frames}>
+            <Scene s={s} frames={frames}/>
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
 };
 
-registerRoot(() => <Composition id="Main" component={Main} width={1920} height={1080} fps={30}
-  durationInFrames={1800} calculateMetadata={async () => ({
-    durationInFrames: Math.ceil((await getAudioDurationInSeconds(staticFile("voice.mp3"))) * 30)})} />);
+registerRoot(() => (
+  <Composition
+    id="Main"
+    component={Main}
+    width={1920}
+    height={1080}
+    fps={30}
+    durationInFrames={1800}
+    calculateMetadata={async()=>{
+      const duration=await getAudioDurationInSeconds(
+        staticFile("voice.mp3")
+      );
+      return {durationInFrames:Math.ceil(duration*30)};
+    }}
+  />
+));
