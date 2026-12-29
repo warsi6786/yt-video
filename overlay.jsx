@@ -9,7 +9,8 @@ import {feature} from "topojson-client";
 import atlas from "us-atlas/states-10m.json";
 import scenes from "./overlay.json";
 
-const GREEN = "#00FF00";
+const BG = "#05090D";
+const TEAL = "#20D6C2";
 const Y = "#FFD400";
 const D = "#101418";
 const W = "#FFFFFF";
@@ -41,10 +42,18 @@ const Panel = ({children, skin="dark", style={}}) => {
   const th = themes[skin] || themes.dark;
   return (
     <div style={{
-      background:th.bg, color:th.fg,
-      borderTop:`10px solid ${th.accent}`,
-      borderRadius:18, padding:"42px 58px",
+      background: skin === "dark"
+        ? "linear-gradient(145deg, rgba(18,31,38,0.97), rgba(5,11,16,0.98))"
+        : th.bg,
+      color:th.fg,
+      borderTop:`5px solid ${th.accent}`,
+      borderLeft:`1px solid ${skin === "dark" ? "#31505A" : th.accent}`,
+      borderRight:`1px solid ${skin === "dark" ? "#203640" : th.accent}`,
+      borderBottom:`1px solid ${skin === "dark" ? "#203640" : th.accent}`,
+      borderRadius:12, padding:"42px 58px",
       maxWidth:1600, textAlign:"center",
+      boxShadow:"0 28px 90px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.07)",
+      position:"relative",
       ...style
     }}>
       {children}
@@ -408,21 +417,54 @@ const T = {
   map:UsMap
 };
 
-const Scene = ({s,frames}) => {
+const Scene = ({s,frames,index}) => {
   const frame=useCurrentFrame();
-  const exit=interpolate(
-    frame,[frames-12,frames],
-    [0,100],
-    {extrapolateLeft:"clamp",extrapolateRight:"clamp"}
-  );
+  const {fps}=useVideoConfig();
+  const enter=spring({frame,fps,config:{damping:18,stiffness:75}});
+  const exit=interpolate(frame,[Math.max(0,frames-14),frames],[0,1],
+    {extrapolateLeft:"clamp",extrapolateRight:"clamp"});
   const View=T[s.t]||Quote;
+  const drift=Math.sin(frame/42)*18;
+
   return (
     <AbsoluteFill style={{
       justifyContent:"center",alignItems:"center",
-      transform:`translateY(${exit}px)`,
-      fontFamily:"Arial, Helvetica, sans-serif"
+      opacity:1-exit*0.18,
+      transform:`translateY(${(1-enter)*34+exit*32}px) scale(${1.025-exit*0.025})`,
+      fontFamily:"Arial, Helvetica, sans-serif",overflow:"hidden"
     }}>
+      <AbsoluteFill style={{
+        background:"radial-gradient(ellipse at 50% 43%, rgba(20,76,82,0.34), transparent 57%), linear-gradient(135deg,#071016,#030609 72%)"
+      }}/>
+      <AbsoluteFill style={{
+        opacity:0.16,
+        backgroundImage:"linear-gradient(rgba(80,150,160,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(80,150,160,.18) 1px, transparent 1px)",
+        backgroundSize:"72px 72px",
+        transform:`perspective(900px) rotateX(9deg) translateY(${drift}px) scale(1.12)`
+      }}/>
+      <div style={{
+        position:"absolute",top:54,left:72,right:72,height:2,
+        background:"linear-gradient(90deg,transparent,#1B6B70 20%,#FFD400 50%,#1B6B70 80%,transparent)",
+        opacity:0.75
+      }}/>
+      <div style={{position:"absolute",left:72,top:78,fontSize:20,color:"#7D9A9E",fontWeight:800,letterSpacing:5}}>
+        THE HOUSING FILE <span style={{color:Y}}> / </span> UNITED STATES
+      </div>
+      <div style={{position:"absolute",right:72,top:78,fontSize:20,color:"#7D9A9E",fontWeight:800,letterSpacing:3}}>
+        {String(index+1).padStart(2,"0")} <span style={{color:Y}}>—</span> 55
+      </div>
+      <div style={{position:"absolute",left:72,right:72,bottom:54,height:2,background:"linear-gradient(90deg,transparent,#24434A,transparent)"}}/>
+      <div style={{position:"absolute",bottom:72,left:76,fontSize:18,color:"#60777D",letterSpacing:3,fontWeight:700}}>
+        MARKET ANALYSIS <span style={{color:Y}}>•</span> 2026
+      </div>
+      <div style={{position:"absolute",bottom:70,right:76,width:120,height:5,background:"#1C3038",borderRadius:8,overflow:"hidden"}}>
+        <div style={{height:"100%",width:`${Math.min(100,(frame/Math.max(1,frames))*100)}%`,background:Y}}/>
+      </div>
       <View s={s}/>
+      <AbsoluteFill style={{
+        background:"linear-gradient(90deg,rgba(0,0,0,.18),transparent 12%,transparent 88%,rgba(0,0,0,.18))",
+        boxShadow:"inset 0 0 100px rgba(0,0,0,.28)"
+      }}/>
     </AbsoluteFill>
   );
 };
@@ -433,7 +475,8 @@ const Main = () => {
   let used=0;
 
   return (
-    <AbsoluteFill style={{background:GREEN}}>
+    <AbsoluteFill style={{background:BG,color:W}}>
+      <AbsoluteFill style={{background:"radial-gradient(ellipse at 50% 50%,#10252A 0%,#071016 52%,#020406 100%)"}}/>
       <Audio src={staticFile("voice.mp3")}/>
       {scenes.map((s,i)=>{
         const from=Math.round(used/total*durationInFrames);
@@ -442,7 +485,7 @@ const Main = () => {
         const frames=Math.max(1,end-from);
         return (
           <Sequence key={i} from={from} durationInFrames={frames}>
-            <Scene s={s} frames={frames}/>
+            <Scene s={s} frames={frames} index={i}/>
           </Sequence>
         );
       })}
